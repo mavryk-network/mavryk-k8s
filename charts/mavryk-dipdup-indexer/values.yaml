@@ -67,6 +67,20 @@ postgres:
   # End Secret
   # If the internalDB is enabled, the value of POSTGRES_HOST will be overriden 
   # by the internal db's one.
+  # Rendered through `tpl`, so a template is accepted as well as a literal:
+  #
+  #   postgresSecretName: "{{ .Values.nameOverride }}-secret"
+  #
+  # The same now applies to `name` under any extraEnv secretKeyRef, on the
+  # indexer, hasura and postgres containers alike. That exists so a chart
+  # deploying several instances of this one under aliases can give every
+  # instance identical values text, with only `nameOverride` differing, instead
+  # of repeating the instance's name in each secret reference. Repeating it is
+  # how two bridge signatories ended up reading each other's Postgres secret:
+  # the blocks were copies and one number was missed.
+  #
+  # A literal passes through `tpl` unchanged, so nothing that sets this today
+  # behaves differently.
   postgresSecretName: postgres-secret
 
   # Environment variables to pass to the postgres database

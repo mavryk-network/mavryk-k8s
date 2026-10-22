@@ -91,7 +91,7 @@ spec:
           - name: POSTGRES_HOST
             valueFrom:
               secretKeyRef:
-                name: {{ .Values.postgres.postgresSecretName }}
+                name: {{ tpl .Values.postgres.postgresSecretName $ }}
                 key: POSTGRES_HOST
           {{- end }}
           - name: POSTGRES_DB
@@ -111,7 +111,7 @@ spec:
           - name: POSTGRES_PASSWORD
             valueFrom:
               secretKeyRef:
-                name: {{ .Values.postgres.postgresSecretName }}
+                name: {{ tpl .Values.postgres.postgresSecretName $ }}
                 key: POSTGRES_PASSWORD
           {{- else }}
           - name: POSTGRES_PASSWORD
@@ -124,7 +124,7 @@ spec:
             {{- else }}
             valueFrom:
               secretKeyRef:
-                name: {{ .valueFrom.secretKeyRef.name }}
+                name: {{ tpl .valueFrom.secretKeyRef.name $ }}
                 key: {{ .valueFrom.secretKeyRef.key }}
             {{- end }}
           {{- end }}
@@ -184,7 +184,7 @@ spec:
               {{- else }}
               valueFrom:
                 secretKeyRef:
-                  name: {{ .valueFrom.secretKeyRef.name }}
+                  name: {{ tpl .valueFrom.secretKeyRef.name $ }}
                   key: {{ .valueFrom.secretKeyRef.key }}
               {{- end }}
           {{- end }}
@@ -314,12 +314,12 @@ spec:
           - name: POSTGRES_PASSWORD
             valueFrom:
               secretKeyRef:
-                name: {{ .Values.postgres.postgresSecretName }}
+                name: {{ tpl .Values.postgres.postgresSecretName $ }}
                 key: POSTGRES_PASSWORD
           - name: PGPASSWORD
             valueFrom:
               secretKeyRef:
-                name: {{ .Values.postgres.postgresSecretName }}
+                name: {{ tpl .Values.postgres.postgresSecretName $ }}
                 key: POSTGRES_PASSWORD
           {{- else }}
           - name: POSTGRES_PASSWORD
@@ -334,7 +334,7 @@ spec:
           - name: POSTGRES_HOST
             valueFrom:
               secretKeyRef:
-                name: {{ .Values.postgres.postgresSecretName }}
+                name: {{ tpl .Values.postgres.postgresSecretName $ }}
                 key: POSTGRES_HOST
           {{- end }}
           - name: POSTGRES_USERNAME
@@ -390,7 +390,7 @@ spec:
           - name: POSTGRES_PASSWORD
             valueFrom:
               secretKeyRef:
-                name: {{ .Values.postgres.postgresSecretName }}
+                name: {{ tpl .Values.postgres.postgresSecretName $ }}
                 key: POSTGRES_PASSWORD
           {{- else }}
           - name: POSTGRES_PASSWORD
@@ -403,7 +403,7 @@ spec:
             {{- else }}
             valueFrom:
               secretKeyRef:
-                name: {{ .valueFrom.secretKeyRef.name }}
+                name: {{ tpl .valueFrom.secretKeyRef.name $ }}
                 key: {{ .valueFrom.secretKeyRef.key }}
             {{- end }}
           {{- end }}
