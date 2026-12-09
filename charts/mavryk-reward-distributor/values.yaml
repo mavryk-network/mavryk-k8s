@@ -51,6 +51,18 @@ initial_cycle: -1
 # Dry-run. Set to "true" to not actually perform the payouts.
 dry_run: false
 
+# MRD tells a paid cycle from an unpaid one only by the reports it keeps on
+# the volume (/mrd/reports/<baker>/payments/done/<cycle>.csv). On a volume with
+# none, a new baker's or one that was lost, it pays every cycle from
+# initial_cycle again. While this is false, such a run exits with an error
+# instead of paying. Set it to true for the first run of a new baker, or after
+# a volume loss once initial_cycle is the first cycle not yet paid on chain,
+# then back to false. Dry runs are not affected.
+allow_empty_state: false
+
+# Resources for the MRD container. A run takes seconds of CPU and tens of MiB.
+resources: {}
+
 # Extra arguments passed verbatim to MRD (src/main.py). See src/util/parser.py for the
 # full list. "--do_not_publish_stats" disables anonymous usage statistics.
 extra_mrd_args: "--do_not_publish_stats"

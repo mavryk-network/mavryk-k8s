@@ -227,6 +227,10 @@ spec:
             successThreshold: 2
             exec:
               command: ["cat", "/tmp/synced"]
+          {{- with (dig "resources" "readiness" dict $mvkt_indexer) }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
         - image: "{{ $mvkt_indexer.images.api }}"
           name: api
           ports:
@@ -256,6 +260,10 @@ spec:
           envFrom:
           - secretRef:
               name: db-creds
+          {{- with (dig "resources" "api" dict $mvkt_indexer) }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
         - image: "{{ $mvkt_indexer.images.indexer }}"
           name: indexer
           volumeMounts:
@@ -285,6 +293,10 @@ spec:
           envFrom:
           - secretRef:
               name: db-creds
+          {{- with (dig "resources" "indexer" dict $mvkt_indexer) }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
         {{- if not $mvkt_indexer.db.isExternal }}
         - image: {{ $mvkt_indexer.images.postgres }}
           name: db
@@ -318,6 +330,10 @@ spec:
           envFrom:
           - secretRef:
               name: db-creds
+          {{- with (dig "resources" "db" dict $mvkt_indexer) }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
         {{- end }}
       volumes:
         - name: mvkt-env

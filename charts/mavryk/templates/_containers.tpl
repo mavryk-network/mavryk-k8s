@@ -299,6 +299,7 @@
                                                     "type"        "baker"
                                                     "image"       "mavkit"
                                                     "baker_index"   (print $n)
+                                                    "resources"   (dig "container_resources" "baker" dict $.node_vals)
         ) | nindent 0 }}
       {{- end }}
     {{- end }}
@@ -317,6 +318,10 @@
     - /usr/local/bin/mavryk-accuser-{{ .command }}
   args:
     - run
+  {{- with (dig "container_resources" "accuser" dict $.node_vals) }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
     {{- end }}
   {{- end }}
 {{- end }}
@@ -333,6 +338,10 @@
   args:
     - run
     - vdf
+  {{- with (dig "container_resources" "vdf" dict $.node_vals) }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
     {{- end }}
   {{- end }}
 {{- end }}
@@ -381,6 +390,10 @@
       value: "/etc/mavryk/config.json"
     - name: GOOGLE_APPLICATION_CREDENTIALS
       value: "/etc/photographer/client_secret.json"
+  {{- with (dig "container_resources" "photographer" dict $.node_vals) }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
     {{- end }}
   {{- end }}
 {{- end }}
