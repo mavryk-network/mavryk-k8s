@@ -110,4 +110,10 @@ run after it) or as the pod's main container (when bucket upload is disabled).
       value: "{{ .Values.initial_cycle }}"
     - name: DRY_RUN
       value: "{{ .Values.dry_run }}"
+    - name: ALLOW_EMPTY_STATE
+      value: "{{ .Values.allow_empty_state }}"
+  {{- with .Values.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 {{- end }}

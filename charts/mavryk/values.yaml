@@ -148,6 +148,12 @@ should_generate_unsafe_deterministic_data: false
 # - `resources`: Resources specifications for the node.
 #                Optionally set resources and limits for mavkit node
 #                See: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
+# - `container_resources`: Resources for the other containers in the pod, keyed
+#     by container type: `baker` (applied to every baker-N-<protocol>
+#     container), `accuser`, `vdf` and `photographer`. Without them those
+#     containers run with no requests, so the scheduler does not see what they
+#     use. A VDF daemon, for one, holds a full core and several GiB while it
+#     computes. Each value takes the same form as `resources`.
 # - `images`: Optional specification of images to use for the mavryk node and
 #           baker. Options are "mavkit" with a mavrykdynamics/mavryk image.
 #           If no images are provided, the containers will default to the images
@@ -276,6 +282,17 @@ should_generate_unsafe_deterministic_data: false
 #         memory: 16192Mi
 #       limits:
 #         memory: 16192Mi
+#     container_resources: # (optional field)
+#       baker:
+#         requests:
+#           cpu: 25m
+#           memory: 1Gi
+#       vdf:
+#         requests:
+#           cpu: "1"
+#           memory: 14Gi
+#         limits:
+#           memory: 16Gi
 #     instances:
 #       - bake_using_account: baker0
 #         is_bootstrap_node: true
@@ -643,6 +660,30 @@ protocols:
 #
 #     ## Indexer replicas
 #     replicas: 1
+#
+#     ## Resource requests/limits per container of the indexer pod: `api`,
+#     ## `indexer`, `db` (ignored when db.isExternal is true) and `readiness`.
+#     ## Each takes the form of a container `resources` field. Unset ones get
+#     ## none, which leaves the pod BestEffort.
+#     resources: {}
+#     #   api:
+#     #     requests:
+#     #       cpu: 50m
+#     #       memory: 4Gi
+#     #     limits:
+#     #       memory: 12Gi
+#     #   indexer:
+#     #     requests:
+#     #       cpu: 50m
+#     #       memory: 1280Mi
+#     #   db:
+#     #     requests:
+#     #       cpu: 100m
+#     #       memory: 1Gi
+#     #   readiness:
+#     #     requests:
+#     #       cpu: 5m
+#     #       memory: 16Mi
 #
 #     db:
 #       # By default creates a postgres db container. Setting to true won't create
