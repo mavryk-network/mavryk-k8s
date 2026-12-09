@@ -22,15 +22,19 @@ jobs:
     steps:
       - uses: actions/checkout@v2
 
-      - name: Set up Python 3.9
+      # ubuntu-latest is Ubuntu 26.04, for which setup-python has no 3.9.
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: "3.9"
+          python-version: "3.12"
 
+      # Pinned so that a new formatter release cannot fail CI on unchanged
+      # code. black 25.11.0 is the last release that ran on Python 3.9, so the
+      # one every past run used; 26.x restyles the vendored versioneer.py.
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install black isort==5.7.0 autoflake
+          pip install black==25.11.0 isort==5.7.0 autoflake==2.4.0
 
       - name: Remove unused imports
         run: |
@@ -83,7 +87,7 @@ jobs:
       fail-fast: false
       # after we test that the module works on all systems we only need to build one since this is a pure python module
       matrix:
-        python-version: ["3.9"]
+        python-version: ["3.12"]
         os: [ubuntu-latest]
 
     steps:
@@ -93,11 +97,12 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      # Python 3.12 no longer ships setuptools, which setup.py imports.
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install pyyaml
-          pip install wheel
+          pip install wheel setuptools
 
       - name: Build Python package
         run: python setup.py bdist_wheel
