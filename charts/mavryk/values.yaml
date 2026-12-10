@@ -149,8 +149,8 @@ should_generate_unsafe_deterministic_data: false
 #                Optionally set resources and limits for mavkit node
 #                See: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
 # - `container_resources`: Resources for the other containers in the pod, keyed
-#     by container type: `baker` (applied to every baker-N-<protocol>
-#     container), `accuser`, `vdf` and `photographer`. Without them those
+#     by container type: `baker` (applied to every baker container, such as
+#     `baker-0-ptboreas`), `accuser`, `vdf` and `photographer`. Without them those
 #     containers run with no requests, so the scheduler does not see what they
 #     use. A VDF daemon, for one, holds a full core and several GiB while it
 #     computes. Each value takes the same form as `resources`.
