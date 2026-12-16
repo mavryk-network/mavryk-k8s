@@ -1,13 +1,19 @@
+{{- if .Values.pdb.enabled }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: {{ include "indexer.fullname" . }}
 spec:
-  minAvailable: 1 
+  {{- if .Values.pdb.maxUnavailable }}
+  maxUnavailable: {{ .Values.pdb.maxUnavailable }}
+  {{- else }}
+  minAvailable: {{ .Values.pdb.minAvailable }}
+  {{- end }}
   selector:
     matchLabels:
       app: {{ include "indexer.fullname" . }}
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: StatefulSet
@@ -128,13 +134,25 @@ spec:
                 key: {{ .valueFrom.secretKeyRef.key }}
             {{- end }}
           {{- end }}
-          image: '{{ .Values.images.dipdupIndexer.registry }}/{{ .Values.images.dipdupIndexer.repository }}:{{ .Values.images.dipdupIndexer.tag }}'
+          image: '{{ .Values.images.dipdupIndexer.registry }}/{{ .Values.images.dipdupIndexer.repository }}:{{ .Values.images.dipdupIndexer.tag }}{{ with .Values.images.dipdupIndexer.digest }}@{{ . }}{{ end }}'
           imagePullPolicy: '{{ .Values.images.dipdupIndexer.imagePullPolicy }}'
           {{- if .Values.dipdupIndexer.metrics.enabled }}
           ports:
             - name: metrics
               containerPort: {{ .Values.dipdupIndexer.metrics.port }}
               protocol: TCP
+          {{- end }}
+          {{- with .Values.dipdupIndexer.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.dipdupIndexer.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.dipdupIndexer.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
           {{- end }}
 {{- if .Values.hasura.enabled }}
         - name: hasura
@@ -188,12 +206,24 @@ spec:
                   key: {{ .valueFrom.secretKeyRef.key }}
               {{- end }}
           {{- end }}
-          image: '{{ .Values.images.hasura.registry }}/{{ .Values.images.hasura.repository }}:{{ .Values.images.hasura.tag }}'
+          image: '{{ .Values.images.hasura.registry }}/{{ .Values.images.hasura.repository }}:{{ .Values.images.hasura.tag }}{{ with .Values.images.hasura.digest }}@{{ . }}{{ end }}'
           imagePullPolicy: '{{ .Values.images.hasura.imagePullPolicy }}'
           ports:
             - containerPort: 8080
               name: http
               protocol: TCP
+          {{- with .Values.hasura.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.hasura.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.hasura.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
 {{- end }}
 {{- if .Values.pgBouncer.enabled }}
         - name: pgbouncer
@@ -271,7 +301,7 @@ spec:
 {{- end }}
 {{- if .Values.dipdupIndexer.readiness.enabled }}
         - name: readiness
-          image: '{{ .Values.images.postgres.registry }}/{{ .Values.images.postgres.repository }}:{{ .Values.images.postgres.tag }}'
+          image: '{{ .Values.images.postgres.registry }}/{{ .Values.images.postgres.repository }}:{{ .Values.images.postgres.tag }}{{ with .Values.images.postgres.digest }}@{{ . }}{{ end }}'
           imagePullPolicy: '{{ .Values.images.postgres.imagePullPolicy }}'
           command:
             - /bin/sh
@@ -298,8 +328,21 @@ spec:
                   else
                     # Compare progress with 1
                     if awk "BEGIN {exit !($progress >= 1)}"; then
+                      {{- if gt (int .Values.dipdupIndexer.readiness.maxHeadAgeSeconds) 0 }}
+                      # Synced: still ready only while the indexer moves. dipdup_head holds
+                      # the newest block the indexer heard of, written on every new head.
+                      age=$(PAGER=cat psql -h "$POSTGRES_HOST" -U "$POSTGRES_USERNAME" -d "$POSTGRES_DB" -t -A -P pager=off -c "SELECT COALESCE(EXTRACT(EPOCH FROM now() - max(timestamp))::bigint, -1) FROM dipdup_head;" 2>/tmp/psql_error)
+                      if [ -n "$age" ] && [ "$age" -ge 0 ] && [ "$age" -le {{ int .Values.dipdupIndexer.readiness.maxHeadAgeSeconds }} ]; then
+                        echo "Progress value is $progress and the head is ${age}s old. Ready!"
+                        touch /tmp/synced
+                      else
+                        echo "The head is ${age:-unknown}s old, over {{ int .Values.dipdupIndexer.readiness.maxHeadAgeSeconds }}s: the indexer is not moving. Not ready."
+                        rm -f /tmp/synced
+                      fi
+                      {{- else }}
                       echo "Progress value is $progress (greater than or equal to 1). Ready!"
                       touch /tmp/synced
+                      {{- end }}
                     else
                       echo "Progress value is $progress (less than 1). Still waiting..."
                       rm -f /tmp/synced
@@ -407,7 +450,7 @@ spec:
                 key: {{ .valueFrom.secretKeyRef.key }}
             {{- end }}
           {{- end }}
-          image: '{{ .Values.images.postgres.registry }}/{{ .Values.images.postgres.repository }}:{{ .Values.images.postgres.tag }}'
+          image: '{{ .Values.images.postgres.registry }}/{{ .Values.images.postgres.repository }}:{{ .Values.images.postgres.tag }}{{ with .Values.images.postgres.digest }}@{{ . }}{{ end }}'
           imagePullPolicy: '{{ .Values.images.postgres.imagePullPolicy }}'
           ports:
             - name: db
