@@ -4,6 +4,14 @@ nameOverride: "mavryk-dipdup-indexer"
 # Number of replicas of this indexer
 replicaCount: 1
 
+# PodDisruptionBudget of the indexer's pods. With one replica, minAvailable 1
+# refuses every eviction, a node drain included: turn it off there, or set
+# maxUnavailable, which takes precedence over minAvailable when set.
+pdb:
+  enabled: true
+  minAvailable: 1
+  maxUnavailable: null
+
 # This key configures the indexer.
 # The indexer must be build using dipdup.
 # See: https://dipdup.io/
@@ -34,9 +42,20 @@ dipdupIndexer:
         # release: my-monitoring-release
       namespaceSelector: {}
 
-  # Enable the sidecar container for indexing readiness
+  # Enable the sidecar container for indexing readiness. It marks the pod ready
+  # once dipdup reports itself fully synced.
   readiness:
     enabled: true
+    # Above 0, the pod is also not ready while the newest head in dipdup_head is
+    # older than this many seconds: an indexer that stopped moving, or lost its
+    # datasource, leaves the Service with the Hasura beside it. 0 keeps the rule
+    # above alone, under which a synced pod stays ready for good.
+    maxHeadAgeSeconds: 0
+
+  # Probes of the indexer container, passed verbatim. None by default.
+  startupProbe: {}
+  livenessProbe: {}
+  readinessProbe: {}
 
   # Environment variables to pass to the dipdup indexer
   extraEnv: []
@@ -142,6 +161,12 @@ hasura:
 
   # Set to true if the value in the secret should be used instead
   overrideDatabaseUrl: false
+
+  # Probes of the hasura container, passed verbatim. None by default. Hasura
+  # answers GET /healthz on 8080, also before its metadata is applied.
+  startupProbe: {}
+  livenessProbe: {}
+  readinessProbe: {}
 
   config:
     # Sets dev mode for GraphQL requests, i.e. in case of errors, includes an internal key in the errors extensions of the response.
@@ -726,20 +751,25 @@ pgBouncer:
 # Images used for the indexer goes here
 images:
   imagePullSecrets: []
+  # Each image is registry/repository:tag, then @digest when a digest is set:
+  # the digest pins the exact image, whatever the tag points to later.
   dipdupIndexer:
     registry: ""
     repository: ""
     tag: ""
+    digest: ""
     imagePullPolicy: Always
   postgres:
     registry: docker.io
     repository: timescale/timescaledb
     tag: latest-pg15
+    digest: ""
     imagePullPolicy: IfNotPresent
   hasura:
     registry: docker.io
     repository: hasura/graphql-engine
     tag: v2.44.0
+    digest: ""
     imagePullPolicy: IfNotPresent
   pgBouncer:
     registry: registry.cern.ch
